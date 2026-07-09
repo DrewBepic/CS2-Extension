@@ -10,15 +10,15 @@
 	},
 	"content_scripts": [
 		{
-			"matches": ["https://lis-skins.com/market/csgo/*", "https://lis-skins.com/market/cs2/*"],
+			"matches": ["https://app.lis-skins.com/market/csgo/*", "https://app.lis-skins.com/market/cs2/*"],
 			"js": ["content/LisMarketPage.js"]
 		},
 		{
-			"matches": ["https://lis-skins.com/market/csgo/*", "https://lis-skins.com/market/cs2/*"],
+			"matches": ["https://app.lis-skins.com/market/csgo/*", "https://app.lis-skins.com/market/cs2/*"],
 			"js": ["content/LisSkinsPage.js"]
 		},
 		{
-			"matches": ["https://lis-skins.com/cs2/*", "https://lis-skins.com/"],
+			"matches": ["https://app.lis-skins.com/cs2/*", "https://app.lis-skins.com/"],
 			"js": ["content/LisSellPage.js"]
 		},
 		{
