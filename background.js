@@ -31,6 +31,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 		return true;
 	}
 
+	if (msg.type === "GET_LIS_LIST") {
+		const namesQuery = msg.skinNames.map((name) => `names[]=${encodeURIComponent(name)}`).join("&");
+		const floatQuery = msg.floatFrom && msg.floatTo ? `&float_from=${msg.floatFrom}&float_to=${msg.floatTo}` : "";
+		fetch(`http://localhost:3000/get-lis-list?apiKey=${msg.apiKey}&${namesQuery}${floatQuery}`)
+			.then((res) => res.json())
+			.then((result) => sendResponse(result))
+			.catch((err) => sendResponse({ success: false, message: err.message }));
+
+		return true;
+	}
+
 	if (msg.type === "SET_SKIN_DESCRIPTION") {
 		fetch(`http://localhost:3000/set-skin-description?apiKey=${msg.apiKey}`, {
 			method: "PATCH",

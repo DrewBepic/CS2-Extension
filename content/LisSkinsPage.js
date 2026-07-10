@@ -1,17 +1,18 @@
 // let lastUrl = location.href;
 
 function inputPriceOnSkinPage() {
-	const lists = document.querySelectorAll(".skins-market-skins-table");
+	const lists = document.querySelectorAll(".ui-table");
 
 	lists.forEach((list) => {
-		const priceElements = list.querySelectorAll(".price");
-		let floats = list.querySelectorAll(".float");
+		const priceElements = list.querySelectorAll(".offers-table__price");
+		let floats = list.querySelectorAll(".offers-table__float");
 
 		priceElements.forEach(async (priceElement, index) => {
-			const cardElement = priceElement.closest(".item.row.market_item");
-			const element = cardElement.querySelector(".price");
+			const cardElement = priceElement.closest(".ui-row");
+			const element = cardElement.querySelector(".offers-table__price");
 			let goodBuyPrice = (1.125 * Number(priceElement.innerText.replace(/[^0-9.]/g, ""))).toFixed(2);
 			element.innerText = priceElement.innerText + " ($" + goodBuyPrice + ")";
+			element.style.transform = "translateX(-15px)"
 		});
 	});
 }

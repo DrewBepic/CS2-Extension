@@ -85,6 +85,38 @@ app.get("/get-lis-prices", async (req, res) => {
 	}
 });
 
+app.get("/get-lis-list", async (req, res) => {
+	try {
+		const lisSkinsApiKey = req.query.apiKey;
+		if (!lisSkinsApiKey) {
+			return res.status(400).json({ success: false, message: "API key is required." });
+		}	
+	const skinNames = req.query["names[]"];
+	const namesArray = Array.isArray(skinNames) ? skinNames : [skinNames];
+	const floatFrom = req.query.float_from;
+	const floatTo = req.query.float_to;
+		let url = "https://api.lis-skins.com/v1/market/search?game=csgo&sort_by=lowest_price";
+		for (const name of namesArray) {
+			url += `&names[]=${encodeURIComponent(name)}`;
+		}
+		if (floatFrom && floatTo) {
+			url += `&float_from=${floatFrom}&float_to=${floatTo}`;
+		}
+		const response = await fetch(url, {
+			method: "GET",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: lisSkinsApiKey,
+			},
+		});
+		const data = await response.json();
+		res.json({ success: true, data });
+	}catch (err) {
+		console.log("Error fetching LIS list:", err);
+		res.status(500).json({ success: false, message: err.message });
+	}
+});
+
 app.patch("/set-skin-description", async (req, res) => {
 	const { id, description } = req.body;
 	const csfloatApiKey = req.query.apiKey;

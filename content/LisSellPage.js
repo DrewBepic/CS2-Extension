@@ -23,18 +23,43 @@ async function percentComparer() {
 			csfloatDict[item["item"]["market_hash_name"]] = item["price"] / 100;
 		});
 
-		const lists = document.querySelectorAll(".inventory");
-
+		const lists = document.querySelectorAll(".inventory-list__wrapper");
 		const list = lists[0];
-		const priceElements = list.querySelectorAll(".price");
-		const names = list.querySelectorAll(".name");
-
+		console.log(list);
+		const priceElements = list.querySelectorAll(".skin-card__primary-price");
+		// const names = list.querySelectorAll(".skin-card__name");
+		console.log(priceElements);
 		priceElements.forEach((priceElement) => {
-			const cardElement = priceElement.closest(".skin");
-			if (cardElement.classList.contains("disabled")) return;
+			const cardElement = priceElement.closest(".skin-card");
+			if (cardElement.classList.contains("inventory-card__disabled")) return;
 
-			const skinName = cardElement.dataset.name;
+			const modifier = cardElement.querySelector(".skin-card__weapon-modifier")?.textContent.trim();
+			const float = cardElement.querySelector(".skin-card__wear-exterior")?.textContent.trim();
+
+			let prefix = "";
+			let suffix = "";
+
+			if (modifier === "ST™") prefix = "StatTrak™ ";
+
+			if (modifier === "SV") prefix = "Souvenir ";
+
+			if (float === "FN") suffix = " (Factory New)";
+			else if (float === "MW") suffix = " (Minimal Wear)";
+			else if (float === "FT") suffix = " (Field-Tested)";
+			else if (float === "WW") suffix = " (Well-Worn)";
+			else if (float === "BS") suffix = " (Battle-Scarred)";
+
+			const weapon = cardElement
+				.querySelector(".skin-card__name-weapon")
+				?.textContent.replace(modifier ?? "", "")
+				.trim();
+
+			const skin = cardElement.querySelector(".skin-card__name")?.textContent.trim();
+
+			const skinName = `${prefix}${weapon} | ${skin}${suffix}`;
+
 			const csfloatPrice = csfloatDict[skinName];
+			console.log(`CSFloat price for ${skinName}:`, csfloatPrice);
 
 			if (csfloatPrice) {
 				const lisPrice = Number(priceElement.textContent.trim().replace("$", ""));
@@ -50,7 +75,7 @@ async function percentComparer() {
                         right: 20px;
                         color: white;
                         font-size: 11px;
-                        padding: 2px 5px;
+                        padding: 2px 3px;
                         border-radius: 4px;
                         z-index: 10;
                     `;
