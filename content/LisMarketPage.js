@@ -192,7 +192,12 @@ async function scanPage() {
 			label.style.borderRadius = "3px";
 			label.style.zIndex = "10";
 			label.style.pointerEvents = "none"; // don't block clicks on the card
-			label.innerText = `${parseFloat(skin.lisFloat).toFixed(5)} | $${parseFloat(skin.lisPrice).toFixed(2)}`;
+			const isCheaper = parseFloat(skin.lisPrice) < parseFloat(skin.price.replace("$", ""));
+			console.log(skin.name, isCheaper, skin.lisPrice, skin.price);
+
+			label.innerHTML = `${parseFloat(skin.lisFloat).toFixed(5)} ${
+				isCheaper ? '<span style="color: #7dff7d; font-weight: bold;">| CHEAPER</span>' : ""
+			}`;
 
 			el.appendChild(label);
 		}
@@ -249,8 +254,6 @@ async function scanPage() {
 			position: absolute;
 			top: 32px;
 			right: 7px;
-			z-index: 999;
-			padding: 4px;
 		`;
 		btn.addEventListener("click", (e) => {
 			e.stopPropagation();
