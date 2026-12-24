@@ -18,7 +18,12 @@ async function getWeaponId(skinName) {
 
 async function getPaintIndex(skinName) {
 	const skins = await getSkinsList();
-	return skins.find((s) => skinName.replace("Souvenir ", "") === s.name)?.paint_index;
+	const paintIndexes = skins
+		.filter((s) => skinName.replace("Souvenir ", "") === s.name)
+		.map((s) => Number(s.paint_index))
+		.filter(Number.isFinite);
+
+	return paintIndexes.length > 0 ? Math.min(...paintIndexes) : undefined;
 }
 
 async function scanPage() {

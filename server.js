@@ -91,26 +91,62 @@ app.get("/get-lis-list", async (req, res) => {
 		if (!lisSkinsApiKey) {
 			return res.status(400).json({ success: false, message: "API key is required." });
 		}	
-	const skinNames = req.query["names[]"];
-	const namesArray = Array.isArray(skinNames) ? skinNames : [skinNames];
-	const floatFrom = req.query.float_from;
-	const floatTo = req.query.float_to;
-		let url = "https://api.lis-skins.com/v1/market/search?game=csgo&sort_by=lowest_price";
+		const skinNames = req.query["names[]"];
+		const namesArray = Array.isArray(skinNames) ? skinNames : [skinNames];
+		const floatFrom = req.query.float_from;
+		const floatTo = req.query.float_to;
+		const url = new URL("https://api.lis-skins.com/v1/market/search");
+		url.searchParams.set("game", "csgo");
+		url.searchParams.set("sort_by", "lowest_price");
 		for (const name of namesArray) {
-			url += `&names[]=${encodeURIComponent(name)}`;
+			url.searchParams.append("names[]", name);
 		}
 		if (floatFrom && floatTo) {
-			url += `&float_from=${floatFrom}&float_to=${floatTo}`;
+			url.searchParams.set("float_from", floatFrom);
+			url.searchParams.set("float_to", floatTo);
 		}
-		const response = await fetch(url, {
-			method: "GET",
-			headers: {
-				"Content-Type": "application/json",
-				Authorization: lisSkinsApiKey,
+
+		const allListings = [];
+		let cursor = null;
+		const seenCursors = new Set();
+
+		do {
+			const pageUrl = new URL(url);
+			if (cursor) pageUrl.searchParams.set("cursor", cursor);
+
+			const response = await fetch(pageUrl, {
+				method: "GET",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: lisSkinsApiKey,
+				},
+			});
+			if (!response.ok) {
+				throw new Error(`LIS Skins request failed with status ${response.status}`);
+			}
+
+			const page = await response.json();
+			allListings.push(...(page.data || []));
+
+			cursor = page.meta?.next_cursor || null;
+			if (cursor) {
+				if (seenCursors.has(cursor)) {
+					throw new Error("LIS Skins pagination returned a repeated cursor");
+				}
+				seenCursors.add(cursor);
+			}
+		} while (cursor);
+
+		res.json({
+			success: true,
+			data: {
+				data: allListings,
+				meta: {
+					per_page: allListings.length,
+					next_cursor: null,
+				},
 			},
 		});
-		const data = await response.json();
-		res.json({ success: true, data });
 	}catch (err) {
 		console.log("Error fetching LIS list:", err);
 		res.status(500).json({ success: false, message: err.message });

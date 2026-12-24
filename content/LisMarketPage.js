@@ -62,8 +62,14 @@ async function getWeaponId(skinName) {
 }
 
 async function getPaintIndex(skinName) {
+
 	const skins = await getSkinsList();
-	return skins.find((s) => skinName.replace("Souvenir ", "") === s.name)?.paint_index;
+	const paintIndexes = skins
+		.filter((s) => skinName.replace("Souvenir ", "") === s.name)
+		.map((s) => Number(s.paint_index))
+		.filter(Number.isFinite);
+
+	return paintIndexes.length > 0 ? Math.min(...paintIndexes) : undefined;
 }
 
 async function scanPage() {
@@ -123,22 +129,6 @@ async function scanPage() {
 		return a.quantity - b.quantity;
 	});
 
-	let maxQuantityInCall = 190; //Can go to 200 but if new skins get added I want to be safer than sorry
-	let listsToCheck = [[]];
-	let batchQuantityCounts = [0];
-	let count = 0;
-	for (let i = 0; i < skinsArray.length; i += 1) {
-		if (count < maxQuantityInCall && skinsArray[i].quantity + count <= maxQuantityInCall) {
-			listsToCheck[listsToCheck.length - 1].push(skinsArray[i].name);
-			count += skinsArray[i].quantity;
-			batchQuantityCounts[batchQuantityCounts.length - 1] = count;
-		} else {
-			listsToCheck.push([skinsArray[i].name]);
-			count = skinsArray[i].quantity;
-			batchQuantityCounts.push(count);
-		}
-	}
-
 	const params = new URLSearchParams(location.search);
 	let floatTo = params.get("float_to");
 	let floatFrom = params.get("float_from");
@@ -190,24 +180,20 @@ async function scanPage() {
 		return;
 	}
 
-	for (let i = 0; i < listsToCheck.length; i += 1) {
-		console.log(
-			`LIS batch ${i + 1}: ${listsToCheck[i].length} skins, quantity count ${batchQuantityCounts[i]}`,
-			listsToCheck[i],
-		);
-	}
+	const skinNames = skinsArray.map((skin) => skin.name);
+	const quantityCount = skinsArray.reduce((total, skin) => total + skin.quantity, 0);
+	// console.log(`LIS request: ${skinNames.length} skins, quantity count ${quantityCount}`, skinNames);
 
-	let results = [];
-	for (let i = 0; i < listsToCheck.length; i += 1) {
-		const result = await chrome.runtime.sendMessage({
-			type: "GET_LIS_LIST",
-			apiKey: lis_skins_api_key,
-			// floatFrom: floatFrom,
-			floatTo: floatTo,
-			skinNames: listsToCheck[i],
-		});
-		results = results.concat(result.data.data);
+	const result = await chrome.runtime.sendMessage({
+		type: "GET_LIS_LIST",
+		apiKey: lis_skins_api_key,
+		floatTo: floatTo,
+		skinNames,
+	});
+	if (!result?.success || !Array.isArray(result.data?.data)) {
+		throw new Error(result?.message || "LIS Skins request returned an invalid response");
 	}
+	const results = result.data.data;
 
 	for (let i = 0; i < skinsArray.length; i += 1) {
 		const skin = skinsArray[i];
