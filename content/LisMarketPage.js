@@ -125,14 +125,17 @@ async function scanPage() {
 
 	let maxQuantityInCall = 190; //Can go to 200 but if new skins get added I want to be safer than sorry
 	let listsToCheck = [[]];
+	let batchQuantityCounts = [0];
 	let count = 0;
 	for (let i = 0; i < skinsArray.length; i += 1) {
 		if (count < maxQuantityInCall && skinsArray[i].quantity + count <= maxQuantityInCall) {
 			listsToCheck[listsToCheck.length - 1].push(skinsArray[i].name);
 			count += skinsArray[i].quantity;
+			batchQuantityCounts[batchQuantityCounts.length - 1] = count;
 		} else {
-			count = 0;
 			listsToCheck.push([skinsArray[i].name]);
+			count = skinsArray[i].quantity;
+			batchQuantityCounts.push(count);
 		}
 	}
 
@@ -187,6 +190,13 @@ async function scanPage() {
 		return;
 	}
 
+	for (let i = 0; i < listsToCheck.length; i += 1) {
+		console.log(
+			`LIS batch ${i + 1}: ${listsToCheck[i].length} skins, quantity count ${batchQuantityCounts[i]}`,
+			listsToCheck[i],
+		);
+	}
+
 	let results = [];
 	for (let i = 0; i < listsToCheck.length; i += 1) {
 		const result = await chrome.runtime.sendMessage({
@@ -216,6 +226,9 @@ async function scanPage() {
 
 		if (!el) continue;
 
+		const cardUrl = new URL(el.href);
+		cardUrl.searchParams.delete("float_from");
+		el.href = cardUrl.toString();
 		el.target = "_blank";
 		el.rel = "noopener noreferrer";
 
