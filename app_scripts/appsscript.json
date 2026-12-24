@@ -1,0 +1,73 @@
+{
+  "timeZone": "America/New_York",
+  "dependencies": {
+  },
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "sheets": {
+    "macros": [{
+      "menuName": "Untitled Macro",
+      "functionName": "UntitledMacro"
+    }, {
+      "menuName": "getJsonKey",
+      "functionName": "getJsonKey"
+    }, {
+      "menuName": "GETHYPERLINK",
+      "functionName": "GETHYPERLINK"
+    }, {
+      "menuName": "linkURL",
+      "functionName": "linkURL"
+    }, {
+      "menuName": "linkURL2",
+      "functionName": "linkURL2"
+    }, {
+      "menuName": "ColorIfAllDone",
+      "functionName": "ColorIfAllDone"
+    }, {
+      "menuName": "SSSS",
+      "functionName": "SSSS"
+    }, {
+      "menuName": "Sorrrrr",
+      "functionName": "Sorrrrr"
+    }, {
+      "menuName": "FeltLikeBuyingSorter",
+      "functionName": "FeltLikeBuyingSorter"
+    }, {
+      "menuName": "CharmSkins",
+      "functionName": "CharmSkins"
+    }, {
+      "menuName": "CSFloatToSkinsMonkey",
+      "functionName": "CSFloatToSkinsMonkey"
+    }, {
+      "menuName": "Date Sort",
+      "functionName": "DateSort"
+    }, {
+      "menuName": "NEW",
+      "functionName": "NEW"
+    }, {
+      "menuName": "NDIFUHREJ",
+      "functionName": "NDIFUHREJ"
+    }, {
+      "menuName": "OSDIHFJK",
+      "functionName": "OSDIHFJK"
+    }, {
+      "menuName": "SortProfit",
+      "functionName": "SortProfit"
+    }, {
+      "menuName": "TESTttttttttttttttt",
+      "functionName": "TESTttttttttttttttt"
+    }, {
+      "menuName": "UpdateSorter",
+      "functionName": "UpdateSorter"
+    }, {
+      "menuName": "deleteTherowwwww",
+      "functionName": "deleteTherowwwww"
+    }, {
+      "menuName": "DeleteRow",
+      "functionName": "DeleteRow"
+    }, {
+      "menuName": "Make percent",
+      "functionName": "Makepercent"
+    }]
+  }
+}

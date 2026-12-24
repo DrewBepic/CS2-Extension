@@ -5,3 +5,5 @@ package-lock.json
 .env
 .vscode
 .prettierrc
+start-server.vbs
+app_scripts/.clasp.json

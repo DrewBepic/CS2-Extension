@@ -1,4 +1,49 @@
 let lastUrl = location.href;
+const marketCardSelector = ".skins-list li a.market-card";
+const expectedMarketCardCount = 60;
+
+function getMarketCardsSignature() {
+	return [...document.querySelectorAll(marketCardSelector)].map((card) => card.innerText).join("\n");
+}
+
+function waitForMarketCards(previousSignature = null) {
+	return new Promise((resolve) => {
+		const observer = new MutationObserver(checkCards);
+		const timeoutId = setTimeout(() => finish(), 10000);
+
+		function finish() {
+			observer.disconnect();
+			clearTimeout(timeoutId);
+			resolve();
+		}
+
+		function checkCards() {
+			const cards = document.querySelectorAll(marketCardSelector);
+			if (
+				cards.length >= expectedMarketCardCount &&
+				(previousSignature === null || getMarketCardsSignature() !== previousSignature)
+			) {
+				finish();
+			}
+		}
+
+		observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
+		checkCards();
+	});
+}
+
+function getCurrentMarketCard(skin) {
+	const cards = [...document.querySelectorAll(marketCardSelector)];
+	const matchesSkin = (card) =>
+		card.href === skin.cardHref &&
+		card.querySelector(".skin-card__name")?.innerText?.trim() === skin.cardName &&
+		card.querySelector(".skin-card__primary-price")?.innerText?.trim()?.startsWith(skin.price);
+
+	if (skin.element.isConnected && matchesSkin(skin.element)) return skin.element;
+	return cards.find(matchesSkin) ?? cards[skin.cardIndex] ?? null;
+}
+
+let lastCardsSignature = getMarketCardsSignature();
 
 let skinsPromise = null;
 async function getSkinsList() {
@@ -22,10 +67,10 @@ async function getPaintIndex(skinName) {
 }
 
 async function scanPage() {
-	const skins = document.querySelectorAll(".skins-list li a.market-card");
+	const skins = document.querySelectorAll(marketCardSelector);
 
 	let skinsArray = await Promise.all(
-		[...skins].map(async (skin) => {
+		[...skins].map(async (skin, cardIndex) => {
 			const name = skin.querySelector(".skin-card__name")?.innerText?.trim();
 			const price = skin.querySelector(".skin-card__primary-price")?.innerText?.trim();
 			let skinWear = skin.querySelector(".skin-card__wear-exterior")?.innerText?.trim();
@@ -52,9 +97,11 @@ async function scanPage() {
 			// console.log(shortName);
 			const paintIndex = await getPaintIndex(shortName);
 			const weaponId = await getWeaponId(shortName);
-			let quantity = skin.querySelector(".market-card__quantity")?.innerText?.trim();
-			quantity = parseInt(quantity.replace("x", "").trim());
+			// let quantity = skin.querySelector(".market-card__quantity")?.innerText?.trim();
+			// quantity = parseInt(quantity.replace("x", "").trim());
 			// console.log(quantity);
+			const qtyText = skin.querySelector(".skin-stack-counter__digits")?.innerText?.trim();
+			const quantity = qtyText ? parseInt(qtyText, 10) : 1;
 
 			return {
 				name: fullName,
@@ -64,6 +111,9 @@ async function scanPage() {
 				weaponId: weaponId,
 				type: type,
 				element: skin,
+				cardIndex: cardIndex,
+				cardHref: skin.href,
+				cardName: name,
 				quantity: quantity,
 			};
 		}),
@@ -142,7 +192,7 @@ async function scanPage() {
 		const result = await chrome.runtime.sendMessage({
 			type: "GET_LIS_LIST",
 			apiKey: lis_skins_api_key,
-			floatFrom: floatFrom,
+			// floatFrom: floatFrom,
 			floatTo: floatTo,
 			skinNames: listsToCheck[i],
 		});
@@ -162,7 +212,7 @@ async function scanPage() {
 
 	for (let i = 0; i < skinsArray.length; i += 1) {
 		const skin = skinsArray[i];
-		const el = skin.element;
+		const el = getCurrentMarketCard(skin);
 
 		if (!el) continue;
 
@@ -193,7 +243,7 @@ async function scanPage() {
 			label.style.zIndex = "10";
 			label.style.pointerEvents = "none"; // don't block clicks on the card
 			const isCheaper = parseFloat(skin.lisPrice) < parseFloat(skin.price.replace("$", ""));
-			console.log(skin.name, isCheaper, skin.lisPrice, skin.price);
+			// console.log(skin.name, isCheaper, skin.lisPrice, skin.price);
 
 			label.innerHTML = `${parseFloat(skin.lisFloat).toFixed(5)} ${
 				isCheaper ? '<span style="color: #7dff7d; font-weight: bold;">| CHEAPER</span>' : ""
@@ -274,7 +324,12 @@ async function scanPage() {
 		el.appendChild(btn);
 
 		const priceEl = el.querySelector(".skin-card__primary-price");
-		priceEl.innerText = `${priceEl.innerText} ($${(parseFloat(skin.lisPrice) * 1.125).toFixed(2)})`;
+		// console.log("before:", priceEl.innerText, skin.name);
+		const lisPrice = parseFloat(skin.lisPrice);
+		console.log("after:", lisPrice, priceEl.innerText, skin.name);
+		if (priceEl && Number.isFinite(lisPrice)) {
+			priceEl.innerText = `${priceEl.innerText} ($${(lisPrice * 1.125).toFixed(2)})`;
+		}
 
 		let finalSkin = {
 			myid: skin.name + " " + skin.price + " " + skin.lisFloat,
@@ -289,24 +344,30 @@ async function scanPage() {
 			data: finalSkin,
 		});
 
+		const currentEl = getCurrentMarketCard(skin);
+		if (!currentEl) continue;
+
 		if (added?.success) {
-			el.style.backgroundColor = "rgba(117, 201, 117, 0.2)";
-			el.style.border = "2px solid green";
+			currentEl.style.backgroundColor = "rgba(117, 201, 117, 0.2)";
+			currentEl.style.border = "2px solid green";
 		} else {
-			el.style.backgroundColor = "rgba(141, 87, 87, 0.2)";
-			el.style.border = "2px solid red";
+			currentEl.style.backgroundColor = "rgba(141, 87, 87, 0.2)";
+			currentEl.style.border = "2px solid red";
 		}
 	}
 	return skinsArray;
 }
 
-setTimeout(scanPage, 500);
+waitForMarketCards().then(scanPage);
 
 setInterval(() => {
 	if (location.href !== lastUrl) {
+		const previousSignature = lastCardsSignature;
 		lastUrl = location.href;
-		if (location.href.includes("__cf_chl_tk")) return; // skip CF challenge
-		console.log("Page changed, rescanning...");
-		setTimeout(scanPage, 3000);
+		if (!location.href.includes("__cf_chl_tk")) {
+			console.log("Page changed, rescanning...");
+			waitForMarketCards(previousSignature).then(scanPage);
+		}
 	}
+	lastCardsSignature = getMarketCardsSignature();
 }, 500);

@@ -33,7 +33,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 	if (msg.type === "GET_LIS_LIST") {
 		const namesQuery = msg.skinNames.map((name) => `names[]=${encodeURIComponent(name)}`).join("&");
-		const floatQuery = msg.floatFrom && msg.floatTo ? `&float_from=${msg.floatFrom}&float_to=${msg.floatTo}` : "";
+		const floatQuery = msg.floatTo ? `&float_from=0&float_to=${encodeURIComponent(msg.floatTo)}` : "";
 		fetch(`http://localhost:3000/get-lis-list?apiKey=${msg.apiKey}&${namesQuery}${floatQuery}`)
 			.then((res) => res.json())
 			.then((result) => sendResponse(result))
