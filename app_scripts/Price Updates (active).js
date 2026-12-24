@@ -73,6 +73,7 @@ function priceUpdateNotifier() {
 
 
   updaterSheet.getRange("H:H").setNumberFormat('0.00%');
+  updaterSheet.getRange("M:M").setNumberFormat('M/d/yyyy h:mm:ss AM/PM');
 }
 
 function updatePrice() {
@@ -186,7 +187,7 @@ function skinsChecker(listedSkins) {
         [minFloat, maxFloat] = getFloatRange(currentSkin[0], currentSkin[3])
         skinName = currentSkin[0].replace(/ \(Factory New\)| \(Minimal Wear\)| \(Field-Tested\)| \(Well-Worn\)| \(Battle-Scarred\)/g, "")
         skinData = skinsInfo.find(skin => skin.name === skinName)
-        paintIndex = skinData.paint_index
+        paintIndex = getSmallestPaintIndex(skinsInfo, skinName)
         weaponID = skinData.weapon.weapon_id
         url = baseURL + `&category=1&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
         linkURL = baseLinkURL + `&category=1&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
@@ -195,7 +196,7 @@ function skinsChecker(listedSkins) {
         [minFloat, maxFloat] = getFloatRange(currentSkin[0], currentSkin[3])
         skinName = currentSkin[0].replace(/ \(Factory New\)| \(Minimal Wear\)| \(Field-Tested\)| \(Well-Worn\)| \(Battle-Scarred\)/g, "").replace("StatTrak™ ", "")
         skinData = skinsInfo.find(skin => skin.name === skinName)
-        paintIndex = skinData.paint_index
+        paintIndex = getSmallestPaintIndex(skinsInfo, skinName)
         weaponID = skinData.weapon.weapon_id
         url = baseURL + `&category=2&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
         linkURL = baseLinkURL + `&category=2&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
@@ -204,7 +205,7 @@ function skinsChecker(listedSkins) {
         [minFloat, maxFloat] = getFloatRange(currentSkin[0], currentSkin[3])
         skinName = currentSkin[0].replace(/ \(Factory New\)| \(Minimal Wear\)| \(Field-Tested\)| \(Well-Worn\)| \(Battle-Scarred\)/g, "").replace("Souvenir ", "")
         skinData = skinsInfo.find(skin => skin.name === skinName)
-        paintIndex = skinData.paint_index
+        paintIndex = getSmallestPaintIndex(skinsInfo, skinName)
         weaponID = skinData.weapon.weapon_id
         url = baseURL + `&category=3&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
         linkURL = baseLinkURL + `&category=3&min_float=${minFloat}&max_float=${maxFloat}&def_index=${weaponID}&paint_index=${paintIndex}`
@@ -474,4 +475,13 @@ function getURL(url) {
   var responseData = response.getContentText();
   var skinsList = JSON.parse(responseData);
   return skinsList;
+}
+
+function getSmallestPaintIndex(skinsInfo, skinName) {
+  const paintIndexes = skinsInfo
+    .filter(skin => skin.name === skinName)
+    .map(skin => Number(skin.paint_index))
+    .filter(Number.isFinite);
+
+  return paintIndexes.length > 0 ? Math.min(...paintIndexes) : undefined;
 }

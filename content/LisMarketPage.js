@@ -214,6 +214,7 @@ async function scanPage() {
 
 		const cardUrl = new URL(el.href);
 		cardUrl.searchParams.delete("float_from");
+		cardUrl.searchParams.delete("price_from");
 		el.href = cardUrl.toString();
 		el.target = "_blank";
 		el.rel = "noopener noreferrer";
@@ -346,12 +347,17 @@ async function scanPage() {
 		const currentEl = getCurrentMarketCard(skin);
 		if (!currentEl) continue;
 
-		if (added?.success) {
-			currentEl.style.backgroundColor = "rgba(117, 201, 117, 0.2)";
-			currentEl.style.border = "2px solid green";
-		} else {
-			currentEl.style.backgroundColor = "rgba(141, 87, 87, 0.2)";
-			currentEl.style.border = "2px solid red";
+		const cardElements = currentEl.querySelectorAll(".skin-card, .skin-card__container");
+		const resultColor = added?.success ? "rgba(65, 105, 65, 0.2)" : "rgba(90, 60, 60, 0.2)";
+		const borderColor = added?.success ? "green" : "red";
+
+		currentEl.style.backgroundColor = resultColor;
+		currentEl.style.backgroundImage = "none";
+		currentEl.style.border = `2px solid ${borderColor}`;
+
+		for (const cardElement of cardElements) {
+			cardElement.style.setProperty("background-color", resultColor, "important");
+			cardElement.style.setProperty("background-image", "none", "important");
 		}
 	}
 	return skinsArray;

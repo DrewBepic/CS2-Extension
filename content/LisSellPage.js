@@ -18,9 +18,17 @@ async function percentComparer() {
 		}
 
 		const csfloatData = result["data"]["data"];
-		const csfloatDict = {};
+		const csfloatByName = {};
 		csfloatData.forEach((item) => {
-			csfloatDict[item["item"]["market_hash_name"]] = item["price"] / 100;
+			const itemFloat = Number(item["item"]["float_value"]);
+			if (!Number.isFinite(itemFloat)) return;
+
+			const skinName = item["item"]["market_hash_name"];
+			if (!csfloatByName[skinName]) csfloatByName[skinName] = [];
+			csfloatByName[skinName].push({
+				float: itemFloat,
+				price: item["price"] / 100,
+			});
 		});
 
 		const lists = document.querySelectorAll(".inventory-list__wrapper");
@@ -35,6 +43,7 @@ async function percentComparer() {
 
 			const modifier = cardElement.querySelector(".skin-card__weapon-modifier")?.textContent.trim();
 			const float = cardElement.querySelector(".skin-card__wear-exterior")?.textContent.trim();
+			const itemFloat = cardElement.querySelector(".skin-card__wear-float")?.textContent.trim();
 
 			let prefix = "";
 			let suffix = "";
@@ -58,7 +67,19 @@ async function percentComparer() {
 
 			const skinName = `${prefix}${weapon} | ${skin}${suffix}`;
 
-			const csfloatPrice = csfloatDict[skinName];
+			const normalizedItemFloat = Number(itemFloat);
+			const matchingItems = csfloatByName[skinName] || [];
+			const closestItem = matchingItems.reduce((closest, item) => {
+				if (!closest) return item;
+				return Math.abs(item.float - normalizedItemFloat) <
+					Math.abs(closest.float - normalizedItemFloat)
+					? item
+					: closest;
+			}, null);
+			const csfloatPrice =
+				closestItem && Math.abs(closestItem.float - normalizedItemFloat) < 0.0001
+					? closestItem.price
+					: undefined;
 			console.log(`CSFloat price for ${skinName}:`, csfloatPrice);
 
 			if (csfloatPrice) {
