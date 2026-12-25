@@ -1,4 +1,5 @@
 import express from "express";
+import { ObjectId } from "mongodb";
 import { sales, skins } from "./config/mongoCollections.js";
 import cors from "cors";
 
@@ -6,7 +7,7 @@ const app = express();
 app.use(
 	cors({
 		origin: "*",
-		methods: ["GET", "POST", "OPTIONS"],
+		methods: ["GET", "POST", "DELETE", "OPTIONS"],
 		allowedHeaders: ["Content-Type", "Access-Control-Request-Private-Network"],
 	}),
 );
@@ -58,6 +59,40 @@ app.post("/add-sales", async (req, res) => {
 		});
 	} catch (err) {
 		console.error("Error inserting sales:", err);
+		res.status(500).json({ success: false, message: err.message });
+	}
+});
+
+app.get("/get-sales", async (req, res) => {
+	try {
+		const salesCollection = await sales();
+		const pendingSales = await salesCollection
+			.find({})
+			.sort({ transactionDate: -1 })
+			.toArray();
+
+		res.json({ success: true, sales: pendingSales });
+	} catch (err) {
+		console.error("Error fetching sales:", err);
+		res.status(500).json({ success: false, message: err.message });
+	}
+});
+
+app.delete("/delete-sale/:id", async (req, res) => {
+	try {
+		if (!ObjectId.isValid(req.params.id)) {
+			return res.status(400).json({ success: false, message: "Invalid sale ID." });
+		}
+
+		const salesCollection = await sales();
+		const result = await salesCollection.deleteOne({ _id: new ObjectId(req.params.id) });
+		if (result.deletedCount !== 1) {
+			return res.status(404).json({ success: false, message: "Sale not found." });
+		}
+
+		res.json({ success: true });
+	} catch (err) {
+		console.error("Error deleting sale:", err);
 		res.status(500).json({ success: false, message: err.message });
 	}
 });

@@ -4,7 +4,7 @@
 	"version": "1.0",
 	"manifest_version": 3,
 	"host_permissions": ["<all_urls>", "http://localhost:3000/*"],
-	"permissions": ["storage"],
+	"permissions": ["storage", "sidePanel"],
 	"background": {
 		"service_worker": "background.js"
 	},
@@ -39,8 +39,11 @@
 			"js": ["content/CSFloatStallPage.js"]
 		}
 	],
+	"side_panel": {
+		"default_path": "salesSidePanel.html"
+	},
 	"action": {
-		"default_popup": "popup.html",
+		"default_title": "Open sales panel",
 		"default_icon": "extension_image.png"
 	}
 }
