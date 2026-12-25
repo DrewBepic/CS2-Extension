@@ -2,6 +2,8 @@ let lastUrl = location.href;
 const marketCardSelector = ".skins-list li a.market-card";
 const expectedMarketCardCount = 60;
 
+
+
 function getMarketCardsSignature() {
 	return [...document.querySelectorAll(marketCardSelector)].map((card) => card.innerText).join("\n");
 }

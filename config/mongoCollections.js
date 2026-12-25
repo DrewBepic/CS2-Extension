@@ -14,3 +14,4 @@ return _col;
 };
 
 export const skins = getCollectionFn('skins');
+export const sales = getCollectionFn('sales');

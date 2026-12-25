@@ -1,5 +1,5 @@
 import express from "express";
-import { skins } from "./config/mongoCollections.js";
+import { sales, skins } from "./config/mongoCollections.js";
 import cors from "cors";
 
 const app = express();
@@ -32,6 +32,138 @@ app.post("/add-skin", async (req, res) => {
 		}
 	} catch (err) {
 		console.log("Error inserting skin:", err);
+		res.status(500).json({ success: false, message: err.message });
+	}
+});
+
+app.post("/add-sales", async (req, res) => {
+	try {
+		const saleData = req.body;
+		if (!Array.isArray(saleData.skins) || saleData.skins.length === 0) {
+			return res.status(400).json({
+				success: false,
+				message: "Expected a sale with a non-empty skins array.",
+			});
+		}
+
+		const salesCollection = await sales();
+		const result = await salesCollection.insertOne({
+			...saleData,
+			createdAt: new Date(),
+		});
+
+		res.json({
+			success: true,
+			insertedId: result.insertedId,
+		});
+	} catch (err) {
+		console.error("Error inserting sales:", err);
+		res.status(500).json({ success: false, message: err.message });
+	}
+});
+
+function parseAmount(value) {
+	const amount = Number(String(value ?? "").replace(/[^0-9.-]/g, ""));
+	return Number.isFinite(amount) ? amount : undefined;
+}
+
+app.post("/associate-sales", async (req, res) => {
+	try {
+		const transactions = req.body;
+		if (!Array.isArray(transactions)) {
+			return res.status(400).json({
+				success: false,
+				message: "Expected an array of transactions.",
+			});
+		}
+
+		const salesCollection = await sales();
+		const unmatchedSales = await salesCollection
+			.find({ transactionId: { $exists: false } })
+			.toArray();
+		const associatedIds = new Set(
+			await salesCollection.distinct("transactionId", { transactionId: { $exists: true } }),
+		);
+		const maxTimeDifferenceMs = 15 * 60 * 1000;
+		const matches = [];
+
+		for (const transaction of transactions) {
+			if (
+				transaction.type !== "Skins sale" ||
+				!transaction.transactionId ||
+				associatedIds.has(transaction.transactionId)
+			) {
+				continue;
+			}
+
+			const transactionTime = new Date(transaction.datetime);
+			const transactionAmount = parseAmount(transaction.amount);
+			if (
+				!Number.isFinite(transactionTime.getTime()) ||
+				transactionAmount === undefined
+			) {
+				continue;
+			}
+
+			const candidates = unmatchedSales
+				.filter((sale) => {
+					if (!sale.createdAt || sale.transactionId !== undefined) return false;
+
+					const saleTime = new Date(sale.createdAt);
+					const saleAmount = sale.skins.reduce(
+						(total, skin) => total + (parseAmount(skin.price) ?? 0),
+						0,
+					);
+
+					return (
+						Math.abs(saleTime.getTime() - transactionTime.getTime()) <=
+							maxTimeDifferenceMs &&
+						Math.abs(saleAmount - transactionAmount) < 0.01
+					);
+				})
+				.sort((first, second) => {
+					const firstDifference = Math.abs(
+						new Date(first.createdAt).getTime() - transactionTime.getTime(),
+					);
+					const secondDifference = Math.abs(
+						new Date(second.createdAt).getTime() - transactionTime.getTime(),
+					);
+					return firstDifference - secondDifference;
+				});
+
+			const sale = candidates[0];
+			if (!sale) continue;
+
+			const result = await salesCollection.updateOne(
+				{ _id: sale._id, transactionId: { $exists: false } },
+				{
+					$set: {
+						transactionId: transaction.transactionId,
+						transactionDate: transactionTime,
+						transactionStatus: transaction.status,
+						transactionAmount,
+						associatedAt: new Date(),
+					},
+				},
+			);
+
+			if (result.modifiedCount === 1) {
+				matches.push({
+					transactionId: transaction.transactionId,
+					saleId: sale._id,
+				});
+				associatedIds.add(transaction.transactionId);
+				sale.transactionId = transaction.transactionId;
+			}
+		}
+
+		res.json({
+			success: true,
+			matchedCount: matches.length,
+			matches,
+		});
+	} catch (err) {
+		console.error("Error associating sales:", err);
 		res.status(500).json({ success: false, message: err.message });
 	}
 });

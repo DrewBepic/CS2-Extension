@@ -1,5 +1,110 @@
 let lastUrl = location.href;
 
+function getCheckedCardElements() {
+	const checkedCardElements = new Set();
+	const cardElements = document.querySelectorAll(".skin-card__container");
+
+	cardElements.forEach((cardElement) => {
+		const isChecked =
+			cardElement.checked === true ||
+			cardElement.matches(
+				"[checked], [aria-checked='true'], [data-checked='true'], .checked, .selected",
+			) ||
+			cardElement.querySelector("input[type='checkbox']:checked") !== null;
+
+		if (isChecked) checkedCardElements.add(cardElement);
+
+		const associatedLabel = cardElement.closest("label");
+		if (associatedLabel?.querySelector("input[type='checkbox']:checked")) {
+			checkedCardElements.add(cardElement);
+		}
+	});
+
+	document.querySelectorAll("input[type='checkbox']:checked").forEach((checkbox) => {
+		const cardElement =
+			checkbox.closest(".skin-card__container") ??
+			checkbox.closest("label")?.querySelector(".skin-card__container");
+
+		if (cardElement) checkedCardElements.add(cardElement);
+	});
+
+	return [...checkedCardElements];
+}
+
+function getWearName(wearCode) {
+	const wearNames = {
+		FN: "Factory New",
+		MW: "Minimal Wear",
+		FT: "Field-Tested",
+		WW: "Well-Worn",
+		BS: "Battle-Scarred",
+	};
+
+	return wearNames[wearCode] || wearCode;
+}
+
+function getSaleData(cardElement) {
+	const modifier = cardElement.querySelector(".skin-card__weapon-modifier")?.textContent.trim() || "";
+	const weapon = cardElement
+		.querySelector(".skin-card__name-weapon")
+		?.textContent.replace(modifier, "")
+		.trim();
+	const skin = cardElement.querySelector(".skin-card__name")?.textContent.trim();
+	const wearCode = cardElement.querySelector(".skin-card__wear-exterior")?.textContent.trim();
+	const float = cardElement.querySelector(".skin-card__wear-float")?.textContent.trim();
+	const price = cardElement.querySelector(".skin-card__primary-price")?.textContent.trim();
+	const imageUrl = cardElement.querySelector(".skin-card__image img")?.src;
+	const modifierName =
+		modifier === "ST™" ? "StatTrak™" : modifier === "SV" ? "Souvenir" : modifier;
+	const name = [modifierName, weapon, "|", skin].filter(Boolean).join(" ");
+
+	return {
+		name,
+		modifier: modifierName,
+		weapon,
+		skin,
+		wearCode,
+		wear: getWearName(wearCode),
+		float,
+		price,
+		imageUrl,
+	};
+}
+
+document.addEventListener(
+	"click",
+	async (event) => {
+		const button = event.target.closest("button");
+		if (!button || button.type !== "submit" || button.textContent.trim() !== "Continue") return;
+
+		const checkedCardElements = getCheckedCardElements();
+		const saleData = {
+			skins: checkedCardElements.map(getSaleData),
+			pageUrl: location.href,
+		};
+		console.log("Checked card elements:", checkedCardElements);
+		console.log("Sale data:", saleData);
+
+		if (saleData.skins.length === 0) return;
+
+		try {
+			const result = await chrome.runtime.sendMessage({
+				type: "ADD_SALES",
+				data: saleData,
+			});
+
+			if (!result?.success) {
+				throw new Error(result?.message || "Failed to save sales.");
+			}
+
+			console.log("Saved sale to the sales collection.");
+		} catch (error) {
+			console.error("Error saving sales:", error);
+		}
+	},
+	true,
+);
+
 async function percentComparer() {
 	const { csfloat_api_key } = await chrome.storage.local.get("csfloat_api_key");
 	if (!csfloat_api_key) {

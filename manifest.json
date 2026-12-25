@@ -22,6 +22,10 @@
 			"js": ["content/LisSellPage.js"]
 		},
 		{
+			"matches": ["https://lis-skins.com/profile/transactions/*"],
+			"js": ["content/LisTransactionsPage.js"]
+		},
+		{
 			"matches": ["https://csfloat.com/*"],
 			"exclude_matches": ["https://csfloat.com/item/*"],
 			"js": ["content/CSFloatBoxes.js"]
